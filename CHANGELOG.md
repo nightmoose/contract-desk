@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+Playwright uses `E2E_BASE_URL` as `baseURL` and skips the local catalog server when that variable is set. `npm run e2e:live` points it at the hosted desk. `SCREENSHOTS=1` saves the catalog, a contract break, an incident, the For agents page, and the assistant settings.
+
+On-Call Desk in `oncall/` is a second origin for the same fictional company. Its `oncall_desk` assistant reads pipeline alerts and, after a consent card, calls the hosted Contract Desk network.
+
 ## 1.0.0
 
 First public desk for Lakeshore Cycle Co.: a synthetic data catalog, contract checks, lineage, incidents, draft change notices, and a two-agent network other agentic sites can call.

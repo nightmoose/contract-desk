@@ -6,6 +6,10 @@ It is for data engineers, analytics engineers, and on-call people who need a str
 
 The catalog is also an [open agentic website](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) for the Open Agentic Web Challenge (Cognizant AI Lab, MIT NANDA, Mozilla). A visitor's assistant, or an assistant on another agentic site, can discover the network and call the same catalog functions the page uses.
 
+It is live at [https://contract-desk-fawn.vercel.app](https://contract-desk-fawn.vercel.app). The network URL is [https://contract-desk-fawn.vercel.app/contract_desk](https://contract-desk-fawn.vercel.app/contract_desk).
+
+A second site, On-Call Desk, lives in `oncall/` and is deployed separately with that folder as its root. Its hosted URL is TBD. It is the incident-response page for the same fictional company, and its assistant calls this network after the visitor agrees. See [On-Call Desk](#on-call-desk).
+
 ## Why this matters for data teams
 
 A schema change is cheap to type and expensive to discover after the fact. The contract check takes one proposed change (drop a column, rename it, change its type, make it nullable, add an enum value, or add a column) and returns the contract rules it breaks, whether that is a breaking change, and the blast radius: downstream datasets, jobs, dashboards, owners, and the highest dashboard tier. Incidents such as `CB-1042` keep the root cause next to the people who should hear about it.
@@ -64,13 +68,29 @@ From this folder:
 npm install
 npm test
 npm run check
+npm run test:oncall
+npm run check:oncall
 npm run e2e
 npm run serve
 ```
 
+`npm run e2e` serves Contract Desk on port 8080 and On-Call Desk on port 8081, then drives headless Chromium. The scripted model calls never leave the test. Set `SCREENSHOTS=1` to also save 1440×900 PNGs of the live or local catalog under `docs/screenshots/`. The copies in this repository were taken from the hosted desk.
+
+To run the same suite against the hosted Contract Desk, skip the local catalog server:
+
+```shell
+E2E_BASE_URL=https://contract-desk-fawn.vercel.app npm run e2e:live
+```
+
+`npm run e2e:live` uses that URL when `E2E_BASE_URL` is unset. On-Call Desk is still served locally for its own test. Screenshots of the hosted catalog:
+
+```shell
+E2E_BASE_URL=https://contract-desk-fawn.vercel.app SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.mjs
+```
+
 `npm run serve` runs `node vendor/agentify-website/scripts/serve_site.mjs . --port 8080` and prints `http://127.0.0.1:8080/`. The catalog works with no key. The assistant needs a key in **AI model settings**. On this host the runtime also keeps that key in a cookie any local site can read, so use a key with a low spending limit. Afterward, delete the saved setup and close the tab. The tab keeps using the key until it is closed.
 
-`npm test` runs `node --test "tests/*.test.mjs"`. `npm run check` rebuilds nothing new when the network is current; it fails on errors and prints warnings. `npm run e2e` serves the site and drives headless Chromium, including a scripted model call that never leaves the test.
+`npm test` runs `node --test "tests/*.test.mjs"`. `npm run test:oncall` runs `node --test "oncall/tests/*.test.mjs"`. `npm run check` and `npm run check:oncall` rebuild nothing new when the network is current; they fail on errors and print warnings.
 
 Rebuild the network after a change to `contract_desk.hocon` or `agent-manifest.json`:
 
@@ -82,7 +102,13 @@ Do not edit `runtime/`, `contract_desk.network.json`, the discovery files, or th
 
 ## Calling this site from another agentic site
 
-The network URL is the folder that holds `agent-manifest.json`, then the network name. Served locally that is:
+The network URL is the folder that holds `agent-manifest.json`, then the network name. Hosted, that is:
+
+```text
+https://contract-desk-fawn.vercel.app/contract_desk
+```
+
+Served locally that is:
 
 ```text
 http://127.0.0.1:8080/contract_desk
@@ -92,7 +118,53 @@ Put that URL in the calling agent's `tools`. The caller's visitor sees a consent
 
 Contract Desk calls no other network, so a visitor here is not asked to approve a further hop.
 
-Once the site is hosted, people can list the network URL with the [NANDA Index](https://nandaindex.org/) and the [list of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md). This repository does not submit those listings.
+People can list the hosted network URL with the [NANDA Index](https://nandaindex.org/) and the [list of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md). This repository does not submit those listings.
+
+## On-Call Desk
+
+`oncall/` is a second static site for the same fictional Lakeshore Cycle Co. Deploy it with `oncall/` as the project root. It does not load files outside that folder. Its page lists three synthetic pipeline alerts: a failed payments job (`staging.stg_payments`), a late revenue mart (`marts.fct_daily_revenue`), and orders schema drift (`staging.stg_orders`).
+
+The network is `oncall_desk`. The front agent is `oncall_desk_assistant`. It reads the alerts with `website_list_alerts` and `website_get_alert`. For which contract a dataset breaks, and which dashboards are hurt, it calls Contract Desk.
+
+| Piece | Value |
+| --- | --- |
+| Partner tool | `https://contract-desk-fawn.vercel.app/contract_desk` |
+| Tool name the model sees | `contract_desk` |
+| Consent-card label | Contract Desk |
+| `allowed_peers` | `https://contract-desk-fawn.vercel.app` |
+
+The visitor sees a consent card before any contact. The card names Contract Desk, shows the host, and shows the first 140 characters of the request. **Always allow** skips the card for every partner on that host until the page is reloaded. Declining fetches nothing and the assistant says so. Allowing runs the Contract Desk network in this browser, on the visitor's key, with the shared catalog reads and not the draft writes. A request is one short sentence with the dataset name. The assistant is told never to put names, emails, phone numbers, or booking codes in it. The runtime does not filter the text, so the visitor checks the card.
+
+One question it can answer: "The orders schema drift alert: what contract does it break and which dashboards are hurt?" One it must decline: restarting a job or paging someone.
+
+The page links to [https://contract-desk-fawn.vercel.app/](https://contract-desk-fawn.vercel.app/). The hosted On-Call Desk URL is TBD. Until then, the network URL on this machine is `http://localhost:8081/oncall_desk` when served as below.
+
+### Two origins on one machine
+
+Open the two sites under different host names. On one host name, the runtime's key cookie reaches the other site. Both servers bind to `127.0.0.1`. `--open-as` changes only the URL they print.
+
+```shell
+npm run serve:linked
+npm run serve:oncall
+```
+
+`serve:linked` is Contract Desk at `http://127.0.0.1:8080/`. `serve:oncall` is On-Call Desk at `http://localhost:8081/`. On-Call Desk's partner tool stays the hosted Contract Desk URL, so a local chat still asks `https://contract-desk-fawn.vercel.app/contract_desk` after the visitor agrees.
+
+Check that the hosted network accepts that caller:
+
+```shell
+node vendor/agentify-website/scripts/check_partner.mjs https://contract-desk-fawn.vercel.app/contract_desk --origin http://localhost:8081
+```
+
+`docs/linking-check.md` records the output. The bridge shares the public catalog reads with every caller.
+
+Rebuild On-Call Desk after a change to `oncall/oncall_desk.hocon` or `oncall/agent-manifest.json`:
+
+```shell
+node vendor/agentify-website/scripts/build_network.mjs oncall/oncall_desk.hocon --manifest oncall/agent-manifest.json
+```
+
+Do not edit `oncall/runtime/`, `oncall/oncall_desk.network.json`, the discovery files, or the two generated files in `oncall/bridge/` by hand. `oncall/vercel.json` sends the same CORS headers as this site, allows the assistant's model providers in `connect-src`, and allows `https://contract-desk-fawn.vercel.app` in `connect-src` and `frame-src` so the caller can fetch the network and load its bridge.
 
 ## Hosting
 
@@ -113,7 +185,7 @@ The page sends a Content-Security-Policy that allows the assistant to call the d
 - `write` actions run without showing the visitor a dialog first. The spec asks for that preview. Draft notes are undoable on the page, but a model that follows text in a partner's answer could still save or remove a draft without asking.
 - Every agent in the network can see every `website_*` tool. Instructions tell `impact_analyst` which ones are its job.
 - Other sites get only the reads `bridge/bridge-actions.js` shares. Without that file they would get no catalog tools.
-- This network does not call other agent sites.
+- This network does not call other agent sites. On-Call Desk does: it calls this network after the visitor agrees.
 - The visitor's provider must allow browser requests.
 - The network file, including instructions, is public.
 - Drafts live in this browser's `localStorage` only.
