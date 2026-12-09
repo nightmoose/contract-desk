@@ -1,0 +1,79 @@
+{
+  "brand": "On-Call Desk",
+  "networks": [
+    {
+      "name": "oncall_desk",
+      "front_man": "oncall_desk_assistant",
+      "hocon": "./oncall_desk.network.json",
+      "description": "List Lakeshore pipeline alerts and ask Contract Desk which contract a named dataset breaks.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which pipeline alerts are open, and which dataset does each one name?",
+        "Tell me about the late table alert.",
+        "The orders schema drift alert: what contract does it break and which dashboards are hurt?",
+        "Restart the failed payments job and page the on-call engineer."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://contract-desk-fawn.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls the partner sites in allowed_peers after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "oncall_desk",
+    "front_man": "oncall_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1b3a4b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "oncall_desk",
+        "front_man": "oncall_desk_assistant",
+        "aliases": [
+          "oncall_desk",
+          "oncall_desk_assistant"
+        ],
+        "url": "oncall_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_state",
+      "list_alerts",
+      "get_alert"
+    ]
+  }
+}

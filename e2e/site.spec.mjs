@@ -95,7 +95,8 @@ test("a visitor can browse the catalog, check a contract, and read an incident",
   await expect(page.locator("#drafts-panel")).toBeVisible();
 });
 
-test("a scripted model calls a page tool and the answer shows up", async ({ page }) => {
+test("a scripted model calls a page tool and the answer shows up", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
   await page.addInitScript(() => {
     sessionStorage.setItem("nsweb-byok-tab-key", "sk-test-e2e");
     sessionStorage.setItem("nsweb-byok-router", "https://api.otari.ai/api/v1");
@@ -103,7 +104,7 @@ test("a scripted model calls a page tool and the answer shows up", async ({ page
   });
   await page.route("**/*", async (route) => {
     const url = route.request().url();
-    if (url.startsWith("http://127.0.0.1:8080")) {
+    if (url.startsWith(origin)) {
       await route.continue();
       return;
     }

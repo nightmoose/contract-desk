@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "oncall_desk",
+      "front_man": "oncall_desk_assistant",
+      "aliases": [
+        "oncall_desk",
+        "oncall_desk_assistant"
+      ],
+      "url": "oncall_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

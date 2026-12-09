@@ -1,0 +1,28 @@
+{
+  "alerts": [
+    {
+      "id": "AL-220",
+      "kind": "failed_job",
+      "title": "Payments staging job failed",
+      "dataset": "staging.stg_payments",
+      "opened": "2026-12-08T06:10:00Z",
+      "summary": "Job stg_payments_hourly exited because the shop export file was missing. staging.stg_payments was not refreshed."
+    },
+    {
+      "id": "AL-221",
+      "kind": "late_table",
+      "title": "Daily revenue mart is late",
+      "dataset": "marts.fct_daily_revenue",
+      "opened": "2026-12-08T07:40:00Z",
+      "summary": "marts.fct_daily_revenue is six hours past its four-hour freshness promise. The ledger ingest paused overnight."
+    },
+    {
+      "id": "AL-222",
+      "kind": "schema_drift",
+      "title": "Orders schema drift",
+      "dataset": "staging.stg_orders",
+      "opened": "2026-12-08T08:05:00Z",
+      "summary": "staging.stg_orders arrived with a status value the contract does not list. One file also loaded gift_note as an integer."
+    }
+  ]
+}

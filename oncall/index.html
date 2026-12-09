@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On-Call Desk — Lakeshore Cycle Co.</title>
+  <meta name="description" content="Pipeline alerts for Lakeshore Cycle Co. Synthetic failed jobs, late tables, and schema drift.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <p class="eyebrow">Lakeshore Cycle Co.</p>
+    <h1 id="site-title">On-Call Desk</h1>
+    <p id="page-about">Current pipeline alerts for Lakeshore's warehouse: a failed job, a late table, or schema drift, each naming the dataset involved.</p>
+    <p id="page-contact">On-call desk: oncall@lakeshore.example</p>
+    <p id="page-limits">This site cannot restart a job, page anyone, change a contract, or query a live warehouse. Contract questions go to Contract Desk, in your browser, after you agree.</p>
+    <nav aria-label="Sections">
+      <a id="nav-alerts" href="#/">Alerts</a>
+      <a id="nav-agents" href="#/agents">For agents</a>
+      <a id="nav-assistant" href="#assistant">Assistant</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="view-alerts" aria-labelledby="alerts-heading">
+      <h2 id="alerts-heading">Current alerts</h2>
+      <p id="alert-count" aria-live="polite"></p>
+      <ul id="alert-list"></ul>
+      <div id="alert-detail" class="card" aria-live="polite"></div>
+      <p>For the contract and the dashboards behind an alert, open <a id="contract-desk-link" href="https://contract-desk-fawn.vercel.app/">Contract Desk</a>. The assistant can ask that site after you agree on a card. The request is the dataset name and the question, not your name or email.</p>
+    </section>
+
+    <section id="view-agents" hidden aria-labelledby="agents-heading">
+      <h2 id="agents-heading">For agents</h2>
+      <p>On-Call Desk publishes an agent network named <code>oncall_desk</code>. The front agent is <code>oncall_desk_assistant</code>. It reads this alert list and, after the visitor agrees, asks the Contract Desk network.</p>
+      <p>The network URL is this folder plus <code>oncall_desk</code>. Served on this machine as site B, that is <code>http://localhost:8081/oncall_desk</code>.</p>
+      <p>The partner tool is the full network URL <code>https://contract-desk-fawn.vercel.app/contract_desk</code>. The consent card labels it Contract Desk.</p>
+    </section>
+  </main>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask On-Call Desk</h2>
+    <p>Ask which alerts are open, which dataset one names, or what contract the orders schema drift breaks. Contract and dashboard facts come from Contract Desk after you agree.</p>
+    <p class="assistant-note">Your messages and this page's alerts go to the LLM provider you choose in the settings below. A call to Contract Desk also runs in this browser on your key.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+
+  <footer id="site-footer">
+    <p>Lakeshore Cycle Co. is fictional. Every alert, dataset name, and timestamp on this desk is synthetic.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>
