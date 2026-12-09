@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contract Desk — Lakeshore Cycle Co.</title>
+  <meta name="description" content="Data catalog and data-contract desk for Lakeshore Cycle Co. Synthetic data for engineers and on-call.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <p class="eyebrow">Lakeshore Cycle Co.</p>
+    <h1 id="site-title">Contract Desk</h1>
+    <p id="page-about">The data catalog and data-contract desk for Lakeshore's warehouse: what each dataset is, what its contract promises, and who gets hurt when it breaks.</p>
+    <p id="page-contact">Catalog desk: catalog@lakeshore.example</p>
+    <p id="page-limits">This site cannot query a live warehouse, change a contract, page anyone, or run a job. Draft notes stay in this browser.</p>
+    <nav aria-label="Sections">
+      <a id="nav-catalog" href="#/">Catalog</a>
+      <a id="nav-check" href="#/check">Contract check</a>
+      <a id="nav-incidents" href="#/incidents">Incidents</a>
+      <a id="nav-agents" href="#/agents">For agents</a>
+      <a id="nav-assistant" href="#assistant">Assistant</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <main id="main">
+      <section id="view-catalog" aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Datasets</h2>
+        <form id="filter-form">
+          <div class="filters">
+            <label for="filter-domain">Domain</label>
+            <select id="filter-domain" name="domain"></select>
+            <label for="filter-layer">Layer</label>
+            <select id="filter-layer" name="layer"></select>
+            <label for="filter-owner">Owner</label>
+            <select id="filter-owner" name="owner"></select>
+            <label for="filter-text">Search</label>
+            <input id="filter-text" name="text" type="search" maxlength="80" placeholder="Name, column, or description">
+            <button id="filter-apply" type="submit">Apply filters</button>
+          </div>
+        </form>
+        <p id="catalog-error" role="status"></p>
+        <p id="catalog-count" aria-live="polite"></p>
+        <ul id="catalog-list"></ul>
+      </section>
+
+      <section id="view-dataset" hidden aria-labelledby="dataset-title">
+        <p><a href="#/">Back to catalog</a></p>
+        <h2 id="dataset-title">Dataset</h2>
+        <p id="dataset-error" role="status"></p>
+        <p id="dataset-summary"></p>
+        <h3>Schema</h3>
+        <div class="table-wrap">
+          <table id="schema-table"></table>
+        </div>
+        <h3>Contract</h3>
+        <div id="contract-card" class="card"></div>
+        <h3>Lineage</h3>
+        <div id="lineage-list"></div>
+      </section>
+
+      <section id="view-check" hidden aria-labelledby="check-heading">
+        <h2 id="check-heading">Contract check</h2>
+        <p>Propose one schema change. The desk reports which contract rules break and the downstream blast radius.</p>
+        <form id="check-form">
+          <div class="stack">
+            <label for="check-dataset">Dataset</label>
+            <select id="check-dataset" name="dataset"></select>
+            <label for="check-kind">Change</label>
+            <select id="check-kind" name="kind"></select>
+            <label for="check-column">Column</label>
+            <input id="check-column" name="column" type="text" maxlength="64" required>
+            <label for="check-to">New name, type, or enum value</label>
+            <input id="check-to" name="to" type="text" maxlength="64">
+            <button id="check-run" type="submit">Run check</button>
+          </div>
+        </form>
+        <p id="check-error" role="status"></p>
+        <div id="check-summary" class="card" aria-live="polite"></div>
+      </section>
+
+      <section id="view-incidents" hidden aria-labelledby="incidents-heading">
+        <h2 id="incidents-heading">Contract breaks</h2>
+        <form id="incident-form">
+          <div class="filters">
+            <label for="incident-status">Status</label>
+            <select id="incident-status" name="status"></select>
+            <button id="incident-apply" type="submit">Show incidents</button>
+          </div>
+        </form>
+        <p id="incident-error" role="status"></p>
+        <ul id="incident-list"></ul>
+        <div id="incident-detail" class="card" aria-live="polite"></div>
+      </section>
+
+      <section id="view-agents" hidden aria-labelledby="agents-heading">
+        <h2 id="agents-heading">For agents</h2>
+        <p id="agents-intro">Contract Desk publishes an agent network named <code>contract_desk</code>. A visitor's assistant, or an assistant on another agentic website, can discover it and call the catalog.</p>
+        <h3>How discovery works</h3>
+        <ol>
+          <li><a href="agent-manifest.json">agent-manifest.json</a> names the network, the front agent <code>contract_desk_assistant</code>, and the actions.</li>
+          <li><a href="contract_desk.network.json">contract_desk.network.json</a> is the network: the front agent and the <code>impact_analyst</code> specialist. The build writes this file. Do not edit it by hand.</li>
+          <li><a href="links.json">links.json</a> publishes the network name for linkers.</li>
+          <li><a href="agent-mcp.json">agent-mcp.json</a> and <a href=".well-known/nsdeploy.json">.well-known/nsdeploy.json</a> plus <a href=".well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a> are the discovery copies. A static site has no MCP server, so the MCP file says it is unavailable.</li>
+          <li>Other sites load <a href="bridge/action-bridge.html">bridge/action-bridge.html</a>. That frame runs <a href="bridge/bridge-actions.js">bridge/bridge-actions.js</a>, which shares the public reads and not the draft write.</li>
+        </ol>
+        <h3>A call from another agentic site</h3>
+        <pre id="sample-call">Put this network URL in the calling agent's tools:
+
+https://example.invalid/contract_desk
+
+Use this site's real origin in place of example.invalid. The caller's visitor agrees on a card first. The shared reads are list_datasets, get_dataset, get_lineage, check_change, downstream_impact, explain_break and list_incidents. Each has callerOrigins "*". save_change_note and remove_change_note stay on this page.</pre>
+        <p>The network URL is the folder that holds agent-manifest.json, then the name <code>contract_desk</code>. On this machine that is <code>http://127.0.0.1:8080/contract_desk</code>.</p>
+      </section>
+    </main>
+
+    <aside id="drafts-panel" aria-labelledby="drafts-heading">
+      <h2 id="drafts-heading">My drafts</h2>
+      <p>A draft change notice stays in this browser until you remove it. It does not change a contract.</p>
+      <form id="note-form">
+        <div class="stack">
+          <label for="note-dataset">Dataset</label>
+          <select id="note-dataset" name="dataset"></select>
+          <label for="note-change">Change</label>
+          <input id="note-change" name="change" type="text" maxlength="240" required>
+          <label for="note-text">Note</label>
+          <textarea id="note-text" name="note" maxlength="500" rows="3" required></textarea>
+          <button id="note-save" type="submit">Save draft</button>
+        </div>
+      </form>
+      <p id="note-error" role="status"></p>
+      <p id="drafts-summary" aria-live="polite"></p>
+      <ul id="drafts-list"></ul>
+    </aside>
+  </div>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Contract Desk</h2>
+    <p>Ask about a dataset, a contract, lineage, an incident, or a schema change. The assistant can also save a draft change notice on this page.</p>
+    <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+
+  <footer id="site-footer">
+    <p>Lakeshore Cycle Co. is fictional. Every dataset, owner, job, dashboard, incident and row count on this desk is synthetic.</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

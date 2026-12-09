@@ -1,0 +1,86 @@
+{
+  "brand": "Contract Desk",
+  "networks": [
+    {
+      "name": "contract_desk",
+      "front_man": "contract_desk_assistant",
+      "hocon": "./contract_desk.network.json",
+      "description": "Look up Lakeshore datasets, contracts, lineage and incidents, and check who a schema change would hurt.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which staging datasets are in the orders domain?",
+        "What does the contract for marts.fct_daily_revenue promise, and which team is on call?",
+        "If I drop column order_id from staging.stg_orders, which contract rules break and what is the downstream blast radius?",
+        "Explain incident CB-1042, including who to notify.",
+        "Save a draft change notice for raw.shop_orders: add column gift_wrap. Note: spring catalog proposal.",
+        "Page the on-call engineer and change the production contract for marts.fct_daily_revenue."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "contract_desk",
+    "front_man": "contract_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f3d4c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "contract_desk",
+        "front_man": "contract_desk_assistant",
+        "aliases": [
+          "contract_desk",
+          "contract_desk_assistant"
+        ],
+        "url": "contract_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalog_state",
+      "list_datasets",
+      "get_dataset",
+      "get_lineage",
+      "check_change",
+      "downstream_impact",
+      "explain_break",
+      "list_incidents",
+      "save_change_note",
+      "remove_change_note"
+    ]
+  }
+}

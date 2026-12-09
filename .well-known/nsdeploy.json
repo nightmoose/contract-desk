@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "contract_desk",
+      "front_man": "contract_desk_assistant",
+      "aliases": [
+        "contract_desk",
+        "contract_desk_assistant"
+      ],
+      "url": "contract_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
