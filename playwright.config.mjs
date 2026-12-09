@@ -14,14 +14,20 @@ const oncall = {
   timeout: 30000,
 };
 
-export default defineConfig({
+const config = {
   testDir: "e2e",
   timeout: 90000,
   use: {
     baseURL: live || "http://127.0.0.1:8080",
     headless: true,
   },
-  // A live URL is the deployed Contract Desk. On-Call Desk is always served here,
-  // because its cross-site test drives the local folder, not the hosted catalog.
-  webServer: live ? oncall : [desk, oncall],
-});
+};
+
+// A live Contract Desk URL skips the local catalog server. The local On-Call Desk
+// server stays, because e2e/oncall.spec.mjs drives that folder. e2e/oncall-live.spec.mjs
+// opens ONCALL_BASE_URL and does not use these servers. ONCALL_LIVE_ONLY=1 skips them.
+if (process.env.ONCALL_LIVE_ONLY !== "1") {
+  config.webServer = live ? oncall : [desk, oncall];
+}
+
+export default defineConfig(config);

@@ -6,7 +6,7 @@ Deploy this folder as its own site root. The page and the assistant load only fi
 
 The assistant runs in the visitor's browser. The visitor brings their own key. The network is `oncall_desk`. It reads the alert list. For a contract or a dashboard question it calls Contract Desk at `https://contract-desk-fawn.vercel.app/contract_desk` after the visitor agrees on a card labeled Contract Desk.
 
-The hosted URL for this site is TBD.
+This site is live at [https://oncall-desk.vercel.app](https://oncall-desk.vercel.app). The network URL is [https://oncall-desk.vercel.app/oncall_desk](https://oncall-desk.vercel.app/oncall_desk).
 
 From the Contract Desk repository root:
 

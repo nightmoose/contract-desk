@@ -14,7 +14,8 @@
     "check:oncall": "node vendor/agentify-website/scripts/build_network.mjs oncall/oncall_desk.hocon --manifest oncall/agent-manifest.json --check",
     "test:oncall": "node --test \"oncall/tests/*.test.mjs\"",
     "e2e": "playwright test",
-    "e2e:live": "E2E_BASE_URL=\"${E2E_BASE_URL:-https://contract-desk-fawn.vercel.app}\" playwright test"
+    "e2e:live": "E2E_BASE_URL=\"${E2E_BASE_URL:-https://contract-desk-fawn.vercel.app}\" playwright test",
+    "e2e:live:oncall": "ONCALL_LIVE_ONLY=1 ONCALL_BASE_URL=\"${ONCALL_BASE_URL:-https://oncall-desk.vercel.app}\" playwright test e2e/oncall-live.spec.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

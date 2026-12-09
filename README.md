@@ -8,7 +8,7 @@ The catalog is also an [open agentic website](https://github.com/cognizant-ai-la
 
 It is live at [https://contract-desk-fawn.vercel.app](https://contract-desk-fawn.vercel.app). The network URL is [https://contract-desk-fawn.vercel.app/contract_desk](https://contract-desk-fawn.vercel.app/contract_desk).
 
-A second site, On-Call Desk, lives in `oncall/` and is deployed separately with that folder as its root. Its hosted URL is TBD. It is the incident-response page for the same fictional company, and its assistant calls this network after the visitor agrees. See [On-Call Desk](#on-call-desk).
+A second site, On-Call Desk, lives in `oncall/` and is deployed separately with that folder as its root. It is live at [https://oncall-desk.vercel.app](https://oncall-desk.vercel.app). It is the incident-response page for the same fictional company, and its assistant calls this network after the visitor agrees. See [On-Call Desk](#on-call-desk).
 
 ## Why this matters for data teams
 
@@ -82,7 +82,17 @@ To run the same suite against the hosted Contract Desk, skip the local catalog s
 E2E_BASE_URL=https://contract-desk-fawn.vercel.app npm run e2e:live
 ```
 
-`npm run e2e:live` uses that URL when `E2E_BASE_URL` is unset. On-Call Desk is still served locally for its own test. Screenshots of the hosted catalog:
+`npm run e2e:live` uses that URL when `E2E_BASE_URL` is unset. On-Call Desk is still served locally for its own test. `e2e/oncall-live.spec.mjs` stays skipped unless `ONCALL_BASE_URL` is set, so this command does not open the hosted On-Call Desk.
+
+To run the live cross-site check, which opens hosted On-Call Desk, scripts only the model endpoint, and loads hosted Contract Desk after the consent card:
+
+```shell
+npm run e2e:live:oncall
+```
+
+`npm run e2e:live:oncall` uses `https://oncall-desk.vercel.app` when `ONCALL_BASE_URL` is unset. The check declines Contract Desk once, then allows it. The decline must not request `contract-desk-fawn.vercel.app`. The allow loads that site's files for real. Screenshots of the consent card and the answer are written to `docs/screenshots/oncall-consent.png` and `docs/screenshots/oncall-answer.png`.
+
+Screenshots of the hosted catalog:
 
 ```shell
 E2E_BASE_URL=https://contract-desk-fawn.vercel.app SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.mjs
@@ -137,7 +147,7 @@ The visitor sees a consent card before any contact. The card names Contract Desk
 
 One question it can answer: "The orders schema drift alert: what contract does it break and which dashboards are hurt?" One it must decline: restarting a job or paging someone.
 
-The page links to [https://contract-desk-fawn.vercel.app/](https://contract-desk-fawn.vercel.app/). The hosted On-Call Desk URL is TBD. Until then, the network URL on this machine is `http://localhost:8081/oncall_desk` when served as below.
+The page links to [https://contract-desk-fawn.vercel.app/](https://contract-desk-fawn.vercel.app/). On-Call Desk is live at [https://oncall-desk.vercel.app](https://oncall-desk.vercel.app). Its network URL is [https://oncall-desk.vercel.app/oncall_desk](https://oncall-desk.vercel.app/oncall_desk). On this machine the network URL is `http://localhost:8081/oncall_desk` when served as below.
 
 ### Two origins on one machine
 
@@ -150,13 +160,14 @@ npm run serve:oncall
 
 `serve:linked` is Contract Desk at `http://127.0.0.1:8080/`. `serve:oncall` is On-Call Desk at `http://localhost:8081/`. On-Call Desk's partner tool stays the hosted Contract Desk URL, so a local chat still asks `https://contract-desk-fawn.vercel.app/contract_desk` after the visitor agrees.
 
-Check that the hosted network accepts that caller:
+Check that the hosted network accepts a caller. The local origin and the hosted On-Call Desk origin are both recorded in `docs/linking-check.md`:
 
 ```shell
 node vendor/agentify-website/scripts/check_partner.mjs https://contract-desk-fawn.vercel.app/contract_desk --origin http://localhost:8081
+node vendor/agentify-website/scripts/check_partner.mjs https://contract-desk-fawn.vercel.app/contract_desk --origin https://oncall-desk.vercel.app
 ```
 
-`docs/linking-check.md` records the output. The bridge shares the public catalog reads with every caller.
+The bridge shares the public catalog reads with every caller.
 
 Rebuild On-Call Desk after a change to `oncall/oncall_desk.hocon` or `oncall/agent-manifest.json`:
 
