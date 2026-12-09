@@ -1,0 +1,543 @@
+{
+  "contact": "catalog@lakeshore.example",
+  "notice": "All datasets, owners, jobs, dashboards, incidents and row counts are synthetic. Lakeshore Cycle Co. is a fictional bike retailer.",
+  "teams": {
+    "shop-platform": {"name": "Shop Platform", "email": "oncall.shop-platform@lakeshore.example"},
+    "payments": {"name": "Payments", "email": "oncall.payments@lakeshore.example"},
+    "inventory": {"name": "Inventory", "email": "oncall.inventory@lakeshore.example"},
+    "customer-data": {"name": "Customer Data", "email": "oncall.customer-data@lakeshore.example"},
+    "marketing": {"name": "Marketing", "email": "oncall.marketing@lakeshore.example"},
+    "finance-analytics": {"name": "Finance Analytics", "email": "oncall.finance@lakeshore.example"}
+  },
+  "datasets": [
+    {
+      "name": "raw.shop_orders",
+      "domain": "orders",
+      "layer": "raw",
+      "owner": "shop-platform",
+      "description": "One row per bike-shop order as landed from the online store and the store tills, before cleaning.",
+      "freshness": "15 minutes",
+      "rowCount": 18420000,
+      "columns": [
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Store order identifier."},
+        {"name": "ordered_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the order was placed, in UTC."},
+        {"name": "status", "type": "string", "nullable": false, "pii": false, "description": "Order status as the source sent it."},
+        {"name": "customer_id", "type": "string", "nullable": true, "pii": false, "description": "Rider identifier. Guest checkout leaves this empty."},
+        {"name": "gross_cents", "type": "integer", "nullable": false, "pii": false, "description": "Order total in cents before refunds."}
+      ],
+      "contract": {
+        "version": 4,
+        "requiredColumns": ["order_id", "ordered_at", "status", "gross_cents"],
+        "enums": {"status": ["placed", "paid", "shipped", "cancelled"]},
+        "notNull": ["order_id", "ordered_at", "status", "gross_cents"],
+        "freshness": "15 minutes"
+      }
+    },
+    {
+      "name": "raw.shop_payments",
+      "domain": "payments",
+      "layer": "raw",
+      "owner": "payments",
+      "description": "Card and gift-card captures from checkout, one row per capture attempt.",
+      "freshness": "15 minutes",
+      "rowCount": 20110000,
+      "columns": [
+        {"name": "payment_id", "type": "string", "nullable": false, "pii": false, "description": "Capture identifier."},
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Order this capture belongs to."},
+        {"name": "amount_cents", "type": "integer", "nullable": false, "pii": false, "description": "Captured amount in cents."},
+        {"name": "currency", "type": "string", "nullable": false, "pii": false, "description": "ISO currency code."},
+        {"name": "paid_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the capture was recorded."}
+      ],
+      "contract": {
+        "version": 2,
+        "requiredColumns": ["payment_id", "order_id", "amount_cents", "currency", "paid_at"],
+        "enums": {"currency": ["USD", "CAD"]},
+        "notNull": ["payment_id", "order_id", "amount_cents", "currency", "paid_at"],
+        "freshness": "15 minutes"
+      }
+    },
+    {
+      "name": "raw.inventory_snapshots",
+      "domain": "inventory",
+      "layer": "raw",
+      "owner": "inventory",
+      "description": "Nightly on-hand counts by SKU from the warehouse and the retail stockroom.",
+      "freshness": "24 hours",
+      "rowCount": 860000,
+      "columns": [
+        {"name": "sku", "type": "string", "nullable": false, "pii": false, "description": "Frame, part or accessory SKU."},
+        {"name": "on_hand", "type": "integer", "nullable": false, "pii": false, "description": "Units on the shelf at snapshot time."},
+        {"name": "snapshot_date", "type": "date", "nullable": false, "pii": false, "description": "Business date of the count."},
+        {"name": "warehouse", "type": "string", "nullable": false, "pii": false, "description": "Warehouse or store code."}
+      ],
+      "contract": {
+        "version": 1,
+        "requiredColumns": ["sku", "on_hand", "snapshot_date", "warehouse"],
+        "enums": {},
+        "notNull": ["sku", "on_hand", "snapshot_date", "warehouse"],
+        "freshness": "24 hours"
+      }
+    },
+    {
+      "name": "raw.customer_profiles",
+      "domain": "customers",
+      "layer": "raw",
+      "owner": "customer-data",
+      "description": "Rider profile extract. Email, name and phone are personal data and stay flagged as such.",
+      "freshness": "1 hour",
+      "rowCount": 2400000,
+      "columns": [
+        {"name": "customer_id", "type": "string", "nullable": false, "pii": false, "description": "Rider identifier."},
+        {"name": "email", "type": "string", "nullable": true, "pii": true, "description": "Rider email address."},
+        {"name": "full_name", "type": "string", "nullable": true, "pii": true, "description": "Rider name as given at signup."},
+        {"name": "phone", "type": "string", "nullable": true, "pii": true, "description": "Rider phone number."},
+        {"name": "created_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the profile was created."}
+      ],
+      "contract": {
+        "version": 5,
+        "requiredColumns": ["customer_id", "created_at"],
+        "enums": {},
+        "notNull": ["customer_id", "created_at"],
+        "freshness": "1 hour"
+      }
+    },
+    {
+      "name": "raw.web_sessions",
+      "domain": "marketing",
+      "layer": "raw",
+      "owner": "marketing",
+      "description": "Anonymous session counts from the marketing site, already aggregated so no visitor id is stored.",
+      "freshness": "1 hour",
+      "rowCount": 4300000,
+      "columns": [
+        {"name": "session_date", "type": "date", "nullable": false, "pii": false, "description": "Date of the sessions."},
+        {"name": "campaign", "type": "string", "nullable": false, "pii": false, "description": "Campaign code, or direct when none."},
+        {"name": "sessions", "type": "integer", "nullable": false, "pii": false, "description": "Session count."},
+        {"name": "channel", "type": "string", "nullable": false, "pii": false, "description": "Channel such as search or email."}
+      ],
+      "contract": {
+        "version": 1,
+        "requiredColumns": ["session_date", "campaign", "sessions", "channel"],
+        "enums": {"channel": ["search", "email", "social", "direct"]},
+        "notNull": ["session_date", "campaign", "sessions", "channel"],
+        "freshness": "1 hour"
+      }
+    },
+    {
+      "name": "raw.gl_journal_lines",
+      "domain": "finance",
+      "layer": "raw",
+      "owner": "finance-analytics",
+      "description": "General-ledger lines for web and store sales, used to reconcile the revenue mart.",
+      "freshness": "4 hours",
+      "rowCount": 960000,
+      "columns": [
+        {"name": "line_id", "type": "string", "nullable": false, "pii": false, "description": "Journal line identifier."},
+        {"name": "account", "type": "string", "nullable": false, "pii": false, "description": "Ledger account code."},
+        {"name": "amount_cents", "type": "integer", "nullable": false, "pii": false, "description": "Signed amount in cents."},
+        {"name": "posted_on", "type": "date", "nullable": false, "pii": false, "description": "Posting date."}
+      ],
+      "contract": {
+        "version": 2,
+        "requiredColumns": ["line_id", "account", "amount_cents", "posted_on"],
+        "enums": {},
+        "notNull": ["line_id", "account", "amount_cents", "posted_on"],
+        "freshness": "4 hours"
+      }
+    },
+    {
+      "name": "staging.stg_orders",
+      "domain": "orders",
+      "layer": "staging",
+      "owner": "shop-platform",
+      "description": "Cleaned orders: one row per order, statuses constrained, cents kept as integers.",
+      "freshness": "1 hour",
+      "rowCount": 18340000,
+      "columns": [
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Store order identifier."},
+        {"name": "ordered_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the order was placed, in UTC."},
+        {"name": "status", "type": "string", "nullable": false, "pii": false, "description": "Constrained order status."},
+        {"name": "customer_id", "type": "string", "nullable": true, "pii": false, "description": "Rider identifier when the checkout was not a guest."},
+        {"name": "gross_cents", "type": "integer", "nullable": false, "pii": false, "description": "Order total in cents before refunds."},
+        {"name": "gift_note", "type": "string", "nullable": true, "pii": false, "description": "Optional gift message. The contract does not require it."}
+      ],
+      "contract": {
+        "version": 3,
+        "requiredColumns": ["order_id", "ordered_at", "status", "gross_cents"],
+        "enums": {"status": ["placed", "paid", "shipped", "cancelled"]},
+        "notNull": ["order_id", "ordered_at", "status", "gross_cents"],
+        "freshness": "1 hour"
+      }
+    },
+    {
+      "name": "staging.stg_payments",
+      "domain": "payments",
+      "layer": "staging",
+      "owner": "payments",
+      "description": "Successful captures only, with currency limited to the codes the shops settle.",
+      "freshness": "1 hour",
+      "rowCount": 17650000,
+      "columns": [
+        {"name": "payment_id", "type": "string", "nullable": false, "pii": false, "description": "Capture identifier."},
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Order this capture belongs to."},
+        {"name": "amount_cents", "type": "integer", "nullable": false, "pii": false, "description": "Captured amount in cents."},
+        {"name": "currency", "type": "string", "nullable": false, "pii": false, "description": "ISO currency code, USD or CAD."},
+        {"name": "paid_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the capture succeeded."}
+      ],
+      "contract": {
+        "version": 2,
+        "requiredColumns": ["payment_id", "order_id", "amount_cents", "currency", "paid_at"],
+        "enums": {"currency": ["USD", "CAD"]},
+        "notNull": ["payment_id", "order_id", "amount_cents", "currency", "paid_at"],
+        "freshness": "1 hour"
+      }
+    },
+    {
+      "name": "staging.stg_customers",
+      "domain": "customers",
+      "layer": "staging",
+      "owner": "customer-data",
+      "description": "Deduplicated rider profiles. Email, name and phone remain personal data.",
+      "freshness": "4 hours",
+      "rowCount": 2310000,
+      "columns": [
+        {"name": "customer_id", "type": "string", "nullable": false, "pii": false, "description": "Rider identifier."},
+        {"name": "email", "type": "string", "nullable": true, "pii": true, "description": "Rider email address."},
+        {"name": "full_name", "type": "string", "nullable": true, "pii": true, "description": "Rider name."},
+        {"name": "phone", "type": "string", "nullable": true, "pii": true, "description": "Rider phone number."},
+        {"name": "created_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the profile was created."}
+      ],
+      "contract": {
+        "version": 3,
+        "requiredColumns": ["customer_id", "created_at"],
+        "enums": {},
+        "notNull": ["customer_id", "created_at"],
+        "freshness": "4 hours"
+      }
+    },
+    {
+      "name": "staging.stg_inventory",
+      "domain": "inventory",
+      "layer": "staging",
+      "owner": "inventory",
+      "description": "Latest snapshot per SKU and warehouse, with negative counts rejected.",
+      "freshness": "24 hours",
+      "rowCount": 42000,
+      "columns": [
+        {"name": "sku", "type": "string", "nullable": false, "pii": false, "description": "Frame, part or accessory SKU."},
+        {"name": "on_hand", "type": "integer", "nullable": false, "pii": false, "description": "Units on the shelf."},
+        {"name": "snapshot_date", "type": "date", "nullable": false, "pii": false, "description": "Business date of the count."},
+        {"name": "warehouse", "type": "string", "nullable": false, "pii": false, "description": "Warehouse or store code."}
+      ],
+      "contract": {
+        "version": 1,
+        "requiredColumns": ["sku", "on_hand", "snapshot_date", "warehouse"],
+        "enums": {},
+        "notNull": ["sku", "on_hand", "snapshot_date", "warehouse"],
+        "freshness": "24 hours"
+      }
+    },
+    {
+      "name": "marts.fct_daily_revenue",
+      "domain": "finance",
+      "layer": "mart",
+      "owner": "finance-analytics",
+      "description": "One row per order with gross, collected and ledger amounts for the daily revenue board.",
+      "freshness": "4 hours",
+      "rowCount": 18340000,
+      "columns": [
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Store order identifier."},
+        {"name": "revenue_date", "type": "date", "nullable": false, "pii": false, "description": "Business date the revenue is attributed to."},
+        {"name": "status", "type": "string", "nullable": false, "pii": false, "description": "Order status at mart build time."},
+        {"name": "customer_id", "type": "string", "nullable": true, "pii": false, "description": "Rider identifier when known."},
+        {"name": "gross_cents", "type": "integer", "nullable": false, "pii": false, "description": "Order total in cents before refunds."},
+        {"name": "collected_cents", "type": "integer", "nullable": false, "pii": false, "description": "Successful captures in cents."},
+        {"name": "currency", "type": "string", "nullable": false, "pii": false, "description": "Settlement currency."},
+        {"name": "ledger_cents", "type": "integer", "nullable": true, "pii": false, "description": "Matching ledger amount when the journal has posted."},
+        {"name": "account", "type": "string", "nullable": true, "pii": false, "description": "Ledger account when the journal has posted."}
+      ],
+      "contract": {
+        "version": 6,
+        "requiredColumns": ["order_id", "revenue_date", "status", "gross_cents", "collected_cents", "currency"],
+        "enums": {"status": ["placed", "paid", "shipped", "cancelled"], "currency": ["USD", "CAD"]},
+        "notNull": ["order_id", "revenue_date", "status", "gross_cents", "collected_cents", "currency"],
+        "freshness": "4 hours"
+      }
+    },
+    {
+      "name": "marts.dim_customer",
+      "domain": "customers",
+      "layer": "mart",
+      "owner": "customer-data",
+      "description": "Rider dimension. Email, name and phone are personal data and are not copied onto the revenue fact.",
+      "freshness": "4 hours",
+      "rowCount": 2310000,
+      "columns": [
+        {"name": "customer_id", "type": "string", "nullable": false, "pii": false, "description": "Rider identifier."},
+        {"name": "email", "type": "string", "nullable": true, "pii": true, "description": "Rider email address."},
+        {"name": "full_name", "type": "string", "nullable": true, "pii": true, "description": "Rider name."},
+        {"name": "phone", "type": "string", "nullable": true, "pii": true, "description": "Rider phone number."},
+        {"name": "created_at", "type": "timestamp", "nullable": false, "pii": false, "description": "When the profile was created."}
+      ],
+      "contract": {
+        "version": 4,
+        "requiredColumns": ["customer_id", "created_at"],
+        "enums": {},
+        "notNull": ["customer_id", "created_at"],
+        "freshness": "4 hours"
+      }
+    },
+    {
+      "name": "marts.fct_inventory_position",
+      "domain": "inventory",
+      "layer": "mart",
+      "owner": "inventory",
+      "description": "Current on-hand position by SKU and warehouse for the stock board.",
+      "freshness": "24 hours",
+      "rowCount": 42000,
+      "columns": [
+        {"name": "sku", "type": "string", "nullable": false, "pii": false, "description": "Frame, part or accessory SKU."},
+        {"name": "on_hand", "type": "integer", "nullable": false, "pii": false, "description": "Units on the shelf."},
+        {"name": "warehouse", "type": "string", "nullable": false, "pii": false, "description": "Warehouse or store code."},
+        {"name": "snapshot_date", "type": "date", "nullable": false, "pii": false, "description": "Business date of the count."}
+      ],
+      "contract": {
+        "version": 2,
+        "requiredColumns": ["sku", "on_hand", "warehouse", "snapshot_date"],
+        "enums": {},
+        "notNull": ["sku", "on_hand", "warehouse", "snapshot_date"],
+        "freshness": "24 hours"
+      }
+    },
+    {
+      "name": "marts.fct_campaign_daily",
+      "domain": "marketing",
+      "layer": "mart",
+      "owner": "marketing",
+      "description": "Sessions by campaign and day. No visitor identifiers are kept.",
+      "freshness": "4 hours",
+      "rowCount": 180000,
+      "columns": [
+        {"name": "campaign_date", "type": "date", "nullable": false, "pii": false, "description": "Date of the sessions."},
+        {"name": "campaign", "type": "string", "nullable": false, "pii": false, "description": "Campaign code."},
+        {"name": "channel", "type": "string", "nullable": false, "pii": false, "description": "Marketing channel."},
+        {"name": "sessions", "type": "integer", "nullable": false, "pii": false, "description": "Session count."}
+      ],
+      "contract": {
+        "version": 1,
+        "requiredColumns": ["campaign_date", "campaign", "channel", "sessions"],
+        "enums": {"channel": ["search", "email", "social", "direct"]},
+        "notNull": ["campaign_date", "campaign", "channel", "sessions"],
+        "freshness": "4 hours"
+      }
+    },
+    {
+      "name": "dashboard.revenue_daily",
+      "domain": "finance",
+      "layer": "dashboard",
+      "owner": "finance-analytics",
+      "description": "Published daily revenue extract that backs the board pack. Grain is one row per order.",
+      "freshness": "4 hours",
+      "rowCount": 18340000,
+      "columns": [
+        {"name": "order_id", "type": "string", "nullable": false, "pii": false, "description": "Store order identifier."},
+        {"name": "revenue_date", "type": "date", "nullable": false, "pii": false, "description": "Business date the revenue is attributed to."},
+        {"name": "gross_cents", "type": "integer", "nullable": false, "pii": false, "description": "Order total in cents before refunds."},
+        {"name": "collected_cents", "type": "integer", "nullable": false, "pii": false, "description": "Successful captures in cents."},
+        {"name": "currency", "type": "string", "nullable": false, "pii": false, "description": "Settlement currency."}
+      ],
+      "contract": {
+        "version": 2,
+        "requiredColumns": ["order_id", "revenue_date", "gross_cents", "collected_cents", "currency"],
+        "enums": {"currency": ["USD", "CAD"]},
+        "notNull": ["order_id", "revenue_date", "gross_cents", "collected_cents", "currency"],
+        "freshness": "4 hours"
+      }
+    }
+  ],
+  "edges": [
+    {"from": "raw.shop_orders", "to": "staging.stg_orders", "columns": [
+      {"from": "order_id", "to": "order_id"},
+      {"from": "ordered_at", "to": "ordered_at"},
+      {"from": "status", "to": "status"},
+      {"from": "customer_id", "to": "customer_id"},
+      {"from": "gross_cents", "to": "gross_cents"}
+    ]},
+    {"from": "staging.stg_orders", "to": "marts.fct_daily_revenue", "columns": [
+      {"from": "order_id", "to": "order_id"},
+      {"from": "ordered_at", "to": "revenue_date"},
+      {"from": "status", "to": "status"},
+      {"from": "customer_id", "to": "customer_id"},
+      {"from": "gross_cents", "to": "gross_cents"}
+    ]},
+    {"from": "raw.shop_payments", "to": "staging.stg_payments", "columns": [
+      {"from": "payment_id", "to": "payment_id"},
+      {"from": "order_id", "to": "order_id"},
+      {"from": "amount_cents", "to": "amount_cents"},
+      {"from": "currency", "to": "currency"},
+      {"from": "paid_at", "to": "paid_at"}
+    ]},
+    {"from": "staging.stg_payments", "to": "marts.fct_daily_revenue", "columns": [
+      {"from": "order_id", "to": "order_id"},
+      {"from": "amount_cents", "to": "collected_cents"},
+      {"from": "currency", "to": "currency"},
+      {"from": "paid_at", "to": "revenue_date"}
+    ]},
+    {"from": "raw.customer_profiles", "to": "staging.stg_customers", "columns": [
+      {"from": "customer_id", "to": "customer_id"},
+      {"from": "email", "to": "email"},
+      {"from": "full_name", "to": "full_name"},
+      {"from": "phone", "to": "phone"},
+      {"from": "created_at", "to": "created_at"}
+    ]},
+    {"from": "staging.stg_customers", "to": "marts.dim_customer", "columns": [
+      {"from": "customer_id", "to": "customer_id"},
+      {"from": "email", "to": "email"},
+      {"from": "full_name", "to": "full_name"},
+      {"from": "phone", "to": "phone"},
+      {"from": "created_at", "to": "created_at"}
+    ]},
+    {"from": "marts.dim_customer", "to": "marts.fct_daily_revenue", "columns": [
+      {"from": "customer_id", "to": "customer_id"}
+    ]},
+    {"from": "raw.gl_journal_lines", "to": "marts.fct_daily_revenue", "columns": [
+      {"from": "amount_cents", "to": "ledger_cents"},
+      {"from": "posted_on", "to": "revenue_date"},
+      {"from": "account", "to": "account"}
+    ]},
+    {"from": "marts.fct_daily_revenue", "to": "dashboard.revenue_daily", "columns": [
+      {"from": "order_id", "to": "order_id"},
+      {"from": "revenue_date", "to": "revenue_date"},
+      {"from": "gross_cents", "to": "gross_cents"},
+      {"from": "collected_cents", "to": "collected_cents"},
+      {"from": "currency", "to": "currency"}
+    ]},
+    {"from": "raw.inventory_snapshots", "to": "staging.stg_inventory", "columns": [
+      {"from": "sku", "to": "sku"},
+      {"from": "on_hand", "to": "on_hand"},
+      {"from": "snapshot_date", "to": "snapshot_date"},
+      {"from": "warehouse", "to": "warehouse"}
+    ]},
+    {"from": "staging.stg_inventory", "to": "marts.fct_inventory_position", "columns": [
+      {"from": "sku", "to": "sku"},
+      {"from": "on_hand", "to": "on_hand"},
+      {"from": "snapshot_date", "to": "snapshot_date"},
+      {"from": "warehouse", "to": "warehouse"}
+    ]},
+    {"from": "raw.web_sessions", "to": "marts.fct_campaign_daily", "columns": [
+      {"from": "session_date", "to": "campaign_date"},
+      {"from": "campaign", "to": "campaign"},
+      {"from": "channel", "to": "channel"},
+      {"from": "sessions", "to": "sessions"}
+    ]}
+  ],
+  "jobs": [
+    {"id": "airflow.ingest_shop_orders", "kind": "airflow", "owner": "shop-platform", "reads": [], "writes": ["raw.shop_orders"]},
+    {"id": "airflow.ingest_shop_payments", "kind": "airflow", "owner": "payments", "reads": [], "writes": ["raw.shop_payments"]},
+    {"id": "airflow.ingest_inventory", "kind": "airflow", "owner": "inventory", "reads": [], "writes": ["raw.inventory_snapshots"]},
+    {"id": "airflow.ingest_customers", "kind": "airflow", "owner": "customer-data", "reads": [], "writes": ["raw.customer_profiles"]},
+    {"id": "airflow.ingest_sessions", "kind": "airflow", "owner": "marketing", "reads": [], "writes": ["raw.web_sessions"]},
+    {"id": "airflow.ingest_gl", "kind": "airflow", "owner": "finance-analytics", "reads": [], "writes": ["raw.gl_journal_lines"]},
+    {"id": "dbt.stg_orders", "kind": "dbt", "owner": "shop-platform", "writes": ["staging.stg_orders"], "reads": [
+      {"dataset": "raw.shop_orders", "columns": ["order_id", "ordered_at", "status", "customer_id", "gross_cents"]}
+    ]},
+    {"id": "dbt.stg_payments", "kind": "dbt", "owner": "payments", "writes": ["staging.stg_payments"], "reads": [
+      {"dataset": "raw.shop_payments", "columns": ["payment_id", "order_id", "amount_cents", "currency", "paid_at"]}
+    ]},
+    {"id": "dbt.stg_customers", "kind": "dbt", "owner": "customer-data", "writes": ["staging.stg_customers"], "reads": [
+      {"dataset": "raw.customer_profiles", "columns": ["customer_id", "email", "full_name", "phone", "created_at"]}
+    ]},
+    {"id": "dbt.stg_inventory", "kind": "dbt", "owner": "inventory", "writes": ["staging.stg_inventory"], "reads": [
+      {"dataset": "raw.inventory_snapshots", "columns": ["sku", "on_hand", "snapshot_date", "warehouse"]}
+    ]},
+    {"id": "dbt.dim_customer", "kind": "dbt", "owner": "customer-data", "writes": ["marts.dim_customer"], "reads": [
+      {"dataset": "staging.stg_customers", "columns": ["customer_id", "email", "full_name", "phone", "created_at"]}
+    ]},
+    {"id": "dbt.fct_daily_revenue", "kind": "dbt", "owner": "finance-analytics", "writes": ["marts.fct_daily_revenue"], "reads": [
+      {"dataset": "staging.stg_orders", "columns": ["order_id", "ordered_at", "gross_cents", "status", "customer_id"]},
+      {"dataset": "staging.stg_payments", "columns": ["order_id", "amount_cents", "currency"]},
+      {"dataset": "marts.dim_customer", "columns": ["customer_id"]},
+      {"dataset": "raw.gl_journal_lines", "columns": ["account", "amount_cents", "posted_on"]}
+    ]},
+    {"id": "dbt.fct_inventory_position", "kind": "dbt", "owner": "inventory", "writes": ["marts.fct_inventory_position"], "reads": [
+      {"dataset": "staging.stg_inventory", "columns": ["sku", "on_hand", "warehouse", "snapshot_date"]}
+    ]},
+    {"id": "dbt.fct_campaign_daily", "kind": "dbt", "owner": "marketing", "writes": ["marts.fct_campaign_daily"], "reads": [
+      {"dataset": "raw.web_sessions", "columns": ["session_date", "campaign", "channel", "sessions"]}
+    ]},
+    {"id": "airflow.publish_revenue_board", "kind": "airflow", "owner": "finance-analytics", "writes": ["dashboard.revenue_daily"], "reads": [
+      {"dataset": "marts.fct_daily_revenue", "columns": ["revenue_date", "gross_cents", "collected_cents", "currency", "order_id"]}
+    ]}
+  ],
+  "dashboards": [
+    {
+      "id": "dash.revenue",
+      "name": "Daily revenue",
+      "tier": 1,
+      "owner": "finance-analytics",
+      "reads": [
+        {"dataset": "marts.fct_daily_revenue", "columns": ["revenue_date", "gross_cents", "collected_cents", "currency"]},
+        {"dataset": "dashboard.revenue_daily", "columns": ["revenue_date", "gross_cents", "collected_cents"]}
+      ]
+    },
+    {
+      "id": "dash.inventory",
+      "name": "Warehouse position",
+      "tier": 2,
+      "owner": "inventory",
+      "reads": [
+        {"dataset": "marts.fct_inventory_position", "columns": ["sku", "on_hand", "warehouse"]}
+      ]
+    },
+    {
+      "id": "dash.customers",
+      "name": "Known riders",
+      "tier": 2,
+      "owner": "customer-data",
+      "reads": [
+        {"dataset": "marts.dim_customer", "columns": ["customer_id", "email", "full_name"]}
+      ]
+    },
+    {
+      "id": "dash.campaigns",
+      "name": "Campaign pulse",
+      "tier": 3,
+      "owner": "marketing",
+      "reads": [
+        {"dataset": "marts.fct_campaign_daily", "columns": ["campaign_date", "campaign", "sessions"]}
+      ]
+    }
+  ],
+  "incidents": [
+    {
+      "id": "CB-1042",
+      "date": "2026-09-18",
+      "dataset": "staging.stg_payments",
+      "column": "currency",
+      "whatChanged": "The currency column was removed from the staged payments model.",
+      "rule": "Required column currency must stay present (contract v2).",
+      "status": "open",
+      "rootCause": "The shop export stopped sending currency after a connector upgrade on 2026-09-17. The staging model then dropped the column instead of failing the build."
+    },
+    {
+      "id": "CB-1031",
+      "date": "2026-07-02",
+      "dataset": "marts.dim_customer",
+      "column": "email",
+      "whatChanged": "email was loaded as an integer for one mart build.",
+      "rule": "Contract v4 types email as string.",
+      "status": "resolved",
+      "rootCause": "A cast in the rider model treated a blank email as zero. The cast was removed the same day and the mart was rebuilt."
+    },
+    {
+      "id": "CB-0994",
+      "date": "2026-11-20",
+      "dataset": "marts.fct_daily_revenue",
+      "column": "",
+      "whatChanged": "The revenue mart arrived 26 hours late against a 4 hour freshness promise.",
+      "rule": "Freshness must stay within 4 hours.",
+      "status": "monitoring",
+      "rootCause": "The ledger ingest paused overnight, so the revenue model waited on raw.gl_journal_lines. The ingest caught up the next morning. Finance is watching the next two closes."
+    }
+  ]
+}
